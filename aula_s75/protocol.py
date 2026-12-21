@@ -203,7 +203,7 @@ def set_light_mode(mode, **kw) -> List[Step]:
 # The app's side-light page (0x433fd0, modes 0x1F-0x28) is hidden for the
 # S75 Pro (<menu sidelight="0">). Firmware 1049 maps 0x13 data byte 0x2N to an
 # effect selector (0x3f42 -> 0xe1fc), but sending 0x20 and 0x24 on a real
-# S75 Pro (2026-11-08) left the rainbow strip unchanged. Note that any 04 13
+# S75 Pro left the rainbow strip unchanged. Note that any 04 13
 # header erases the key-lighting flash page, so don't experiment casually.
 # Use the keyboard's Fn shortcut for the strip.
 
