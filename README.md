@@ -50,9 +50,19 @@ default. `color` always sets the brightness (`--brightness`, default 5).
 
 ## Tests
 
+The tests run on the connected keyboard and change its lighting and screen, so
+they only run with `AULA_DEVICE_TESTS=1`:
+
 ```bash
-.venv/bin/python3 -m unittest discover -s tests
+AULA_DEVICE_TESTS=1 .venv/bin/python3 -m unittest -v tests.test_device
 ```
 
-The tests check packet layouts and run commands against a simulated keyboard;
-they never open the real device. Protocol details are documented in `aula_s75/protocol.py`.
+They cover per-key colours, lighting effects and the screen. A test fails if
+the keyboard doesn't acknowledge a command, and colours are read back and
+compared. Effects and the screen can't be read back; add `AULA_VISUAL=1` to
+confirm them by eye.
+
+Your key colours are restored afterwards. Add
+`AULA_RESTORE_GIF=/path/to/your.gif` to restore your screen animation too.
+
+Protocol details are documented in `aula_s75/protocol.py`.
