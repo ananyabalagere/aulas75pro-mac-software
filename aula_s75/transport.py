@@ -133,9 +133,11 @@ def _pick(ifaces: List[dict], want) -> Optional[dict]:
 
 
 class HidTransport:
-    def __init__(self, cmd_delay_ms: int = CMD_DELAY_MS, verbose: bool = False):
+    def __init__(self, cmd_delay_ms: int = CMD_DELAY_MS, verbose: bool = False,
+                 strict: bool = False):
         self.delay = cmd_delay_ms / 1000
         self.verbose = verbose
+        self.strict = strict  # raise on any unacknowledged command (device tests)
         self.cmd = None
         self.lcd = None
 
@@ -204,14 +206,15 @@ class HidTransport:
         41 call sites look at the result: command packets (04 xx) come back
         with status byte 3 == 01, data packets are simply echoed. We only treat
         a missing ack on the 04 18 / 04 19 begin packet as fatal (keyboard not
-        responding) and otherwise carry on like the driver."""
+        responding) and otherwise carry on like the driver. With strict=True
+        every unacknowledged command packet is fatal."""
         time.sleep(self.delay)
         if self._set(data) <= 0:
             raise AulaError(f"SetFeature failed for {_hex(data)}")
         if ack:
             st = self._status()
             if st != 1 and data[0] == 0x04:
-                if data[1] in (0x18, 0x19):
+                if self.strict or data[1] in (0x18, 0x19):
                     raise AulaError(f"keyboard did not acknowledge {_hex(data[:2])} (status {st:#x})")
                 if self.verbose:
                     print(f"  ! status {st:#x} for {_hex(data[:2])} (driver ignores this)")
@@ -247,8 +250,9 @@ class HidTransport:
     def lcd_chunk(self, data: bytes):
         if self.lcd is None:
             raise AulaError("LCD interface not open")
-        if self.lcd.write(b"\x00" + data) <= 0:
-            raise AulaError("LCD write failed")
+        n = self.lcd.write(b"\x00" + data)
+        if n <= 0 or (self.strict and n != len(data) + 1):
+            raise AulaError(f"LCD write failed ({n} of {len(data) + 1} bytes)")
         self.lcd.read(4097, 300)  # device ack; content unused by the driver
 
     # -- run a step list ----------------------------------------------------
